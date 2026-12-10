@@ -1,0 +1,16 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Temporary downloads and builds
+*.zip
+*.rar
+build/
+dist/
+dist_portable/
+
+# Local project runtime data
+source/toolbox_config.json
+source/runtime/versions/
+source/runtime/mariadb/data/

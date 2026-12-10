@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PHP Live Toolbox</title>
+    <style>
+        :root {
+            --bg-base: #060913;
+            --glass-bg: rgba(13, 20, 36, 0.72);
+            --glass-card: rgba(18, 28, 51, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-border-hover: rgba(56, 189, 248, 0.35);
+            --glass-glow: 0 8px 32px 0 rgba(0, 0, 0, 0.45);
+            --accent: #38bdf8;
+            --accent-gradient: linear-gradient(135deg, #0ea5e9, #3b82f6);
+            --accent-glow: 0 0 24px rgba(56, 189, 248, 0.35);
+            --green: #10b981;
+            --green-glow: 0 0 16px rgba(16, 185, 129, 0.4);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --text-dim: #64748b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+            background: radial-gradient(circle at 15% 15%, #0f1c3f 0%, #060913 60%);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        .ambient-glow {
+            position: fixed;
+            width: 480px;
+            height: 480px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(14, 165, 233, 0.12) 0%, transparent 70%);
+            filter: blur(80px);
+            pointer-events: none;
+            z-index: 0;
+            top: -100px;
+            right: -100px;
+        }
+
+        /* ── Activity Rail ── */
+        .rail {
+            width: 60px;
+            background: rgba(8, 12, 22, 0.85);
+            backdrop-filter: blur(24px);
+            border-right: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 18px 0;
+            z-index: 10;
+        }
+        .rail-brand {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: var(--accent-gradient);
+            box-shadow: var(--accent-glow);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            margin-bottom: 24px;
+            cursor: pointer;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .rail-brand:hover { transform: scale(1.06); }
+
+        .rail-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .rail-btn:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--glass-border);
+        }
+        .rail-btn.active {
+            color: #fff;
+            background: rgba(14, 165, 233, 0.2);
+            border-color: rgba(56, 189, 248, 0.4);
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.25);
+        }
+
+        .viewport {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            z-index: 1;
+            position: relative;
+        }
+
+        /* ── Top Floating Bar ── */
+        .top-bar {
+            height: 60px;
+            margin: 12px 16px 0 16px;
+            padding: 0 16px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(28px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            box-shadow: var(--glass-glow);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn {
+            border: 1px solid transparent;
+            padding: 8px 16px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            color: #fff;
+        }
+        .btn-primary {
+            background: var(--accent-gradient);
+            box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+        }
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(14, 165, 233, 0.5);
+        }
+        .btn-launch {
+            background: linear-gradient(135deg, #10b981, #059669);
+            box-shadow: var(--green-glow);
+        }
+        .btn-launch:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 22px rgba(16, 185, 129, 0.6);
+        }
+        .btn-glass {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: var(--glass-border);
+            color: var(--text-main);
+        }
+        .btn-glass:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--glass-border-hover);
+            transform: translateY(-1px);
+        }
+        .btn-stop {
+            background: rgba(239, 68, 68, 0.15);
+            border-color: rgba(239, 68, 68, 0.3);
+            color: #f87171;
+        }
+        .btn-stop:hover {
+            background: rgba(239, 68, 68, 0.25);
+            border-color: #f87171;
+        }
+
+        .select-glass {
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            outline: none;
+            cursor: pointer;
+            backdrop-filter: blur(16px);
+        }
+
+        .status-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 100px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .status-pill.active {
+            border-color: rgba(16, 185, 129, 0.35);
+            color: var(--text-main);
+            background: rgba(16, 185, 129, 0.08);
+        }
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text-dim);
+            transition: all 0.3s;
+        }
+        .status-pill.active .pulse-dot {
+            background: var(--green);
+            box-shadow: 0 0 10px var(--green);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        .content {
+            flex: 1;
+            padding: 12px 16px 16px 16px;
+            display: flex;
+            gap: 12px;
+            overflow: hidden;
+        }
+
+        .view-pane {
+            flex: 1;
+            display: none;
+            height: 100%;
+            overflow: hidden;
+        }
+        .view-pane.active {
+            display: flex;
+        }
+
+        /* ── DASHBOARD VIEW ── */
+        .dash-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            overflow-y: auto;
+            padding: 4px;
+        }
+
+        .dash-hero {
+            background: var(--glass-card);
+            backdrop-filter: blur(28px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 26px 30px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: var(--glass-glow);
+            position: relative;
+            overflow: hidden;
+        }
+        .dash-hero::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.5), transparent);
+        }
+        .hero-title { font-size: 23px; font-weight: 800; letter-spacing: -0.5px; }
+        .hero-sub { font-size: 13px; color: var(--text-muted); margin-top: 5px; }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+        }
+        .stat-card {
+            background: var(--glass-card);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 16px 18px;
+            transition: all 0.2s;
+        }
+        .stat-card:hover { border-color: var(--glass-border-hover); transform: translateY(-2px); }
+        .stat-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-dim); letter-spacing: 0.5px; }
+        .stat-val { font-size: 19px; font-weight: 800; color: #fff; margin-top: 6px; font-family: 'Segoe UI', sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        .dash-section-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 4px;
+        }
+
+        .projects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 16px;
+        }
+
+        .project-glass-card {
+            position: relative;
+            background: var(--glass-card);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: all 0.2s;
+            box-shadow: var(--glass-glow);
+        }
+        .project-glass-card:hover {
+            border-color: var(--glass-border-hover);
+            transform: translateY(-2px);
+        }
+        .project-glass-card.menu-open {
+            z-index: 30;
+            border-color: var(--glass-border-hover);
+        }
+        .card-menu-wrap {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+        }
+        .card-dots-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-muted);
+            font-size: 16px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.18s;
+        }
+        .card-dots-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border-color: var(--glass-border-hover);
+        }
+        .card-dropdown {
+            position: absolute;
+            top: 34px;
+            right: 0;
+            min-width: 185px;
+            background: rgba(11, 17, 32, 0.97);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border-hover);
+            border-radius: 12px;
+            padding: 6px;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
+            display: none;
+            flex-direction: column;
+            gap: 2px;
+            z-index: 50;
+            animation: liquidFadeIn 0.18s ease forwards;
+        }
+        .card-dropdown.open {
+            display: flex;
+        }
+        .card-drop-item {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 8px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.15s;
+        }
+        .card-drop-item:hover {
+            background: rgba(56, 189, 248, 0.14);
+            color: #fff;
+        }
+        .card-drop-item.danger {
+            color: #f87171;
+        }
+        .card-drop-item.danger:hover {
+            background: rgba(239, 68, 68, 0.18);
+            color: #fca5a5;
+        }
+        .input-glass {
+            width: 100%;
+            background: rgba(6, 9, 19, 0.75);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            padding: 10px 12px;
+            color: #fff;
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s;
+            user-select: text;
+        }
+        .input-glass:focus {
+            border-color: var(--accent);
+        }
+        .proj-name { font-size: 16px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; }
+        .proj-path { font-size: 11px; color: var(--text-dim); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: monospace; }
+        .proj-meta {
+            margin: 16px 0;
+            padding: 10px 14px;
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+        }
+        .proj-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+        .add-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 2px dashed rgba(255, 255, 255, 0.12);
+            border-radius: 18px;
+            min-height: 180px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-muted);
+        }
+        .add-card:hover {
+            border-color: var(--accent);
+            color: #fff;
+            background: rgba(56, 189, 248, 0.04);
+            transform: translateY(-2px);
+        }
+        .add-card-icon { font-size: 32px; margin-bottom: 8px; color: var(--accent); }
+
+        /* ── Workspace Split ── */
+        .file-tree-card {
+            width: 270px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(28px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            box-shadow: var(--glass-glow);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .card-header {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .card-title {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+        .file-list { flex: 1; overflow-y: auto; padding: 8px; }
+        .file-item {
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            color: var(--text-muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .file-item:hover { background: rgba(255, 255, 255, 0.05); color: var(--text-main); }
+        .file-item.active { background: rgba(56, 189, 248, 0.15); color: var(--accent); font-weight: 600; }
+
+        .editor-console-col { flex: 1; display: flex; flex-direction: column; gap: 12px; height: 100%; }
+        .editor-card {
+            flex: 3;
+            background: var(--glass-bg);
+            backdrop-filter: blur(28px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            box-shadow: var(--glass-glow);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .code-area {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #f1f5f9;
+            font-family: "Consolas", monospace;
+            font-size: 13.5px;
+            line-height: 1.6;
+            padding: 16px;
+            resize: none;
+            user-select: text;
+        }
+
+        .console-card {
+            flex: 1.3;
+            min-height: 130px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(28px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            box-shadow: var(--glass-glow);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .console-logs {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.25);
+            padding: 10px 14px;
+            font-family: "Consolas", monospace;
+            font-size: 11.5px;
+            line-height: 1.5;
+            color: #94a3b8;
+            overflow-y: auto;
+            user-select: text;
+        }
+        .log-entry { margin-bottom: 3px; }
+        .log-php { color: #38bdf8; }
+        .log-sql { color: #a78bfa; }
+        .log-success { color: #4ade80; }
+
+        /* ── Traffic Inspector ── */
+        .table-glass { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+        .table-glass th { text-align: left; padding: 10px 14px; color: var(--text-dim); font-weight: 600; border-bottom: 1px solid var(--glass-border); }
+        .table-glass td { padding: 10px 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.03); color: var(--text-muted); }
+        .badge-status { padding: 2px 8px; border-radius: 6px; font-weight: 700; font-size: 11px; }
+        .badge-200 { background: rgba(34, 197, 94, 0.15); color: #4ade80; }
+        .badge-404 { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+        .badge-500 { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+
+        /* ── Modals (Settings & Ashapura Digitals Tabbed About) ── */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(16px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-card {
+            width: 740px;
+            max-height: 88vh;
+            background: rgba(13, 20, 36, 0.96);
+            border: 1px solid var(--glass-border-hover);
+            border-radius: 22px;
+            padding: 24px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* ── Left Vertical Tab Layout for About Modal ── */
+        .about-split-layout {
+            display: flex;
+            gap: 18px;
+            flex: 1;
+            overflow: hidden;
+            margin-top: 6px;
+        }
+
+        .about-vertical-tabs {
+            width: 190px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            border-right: 1px solid var(--glass-border);
+            padding-right: 14px;
+        }
+
+        .about-tab-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            white-space: nowrap;
+        }
+        .about-tab-btn:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.04);
+            border-color: var(--glass-border);
+            transform: translateX(2px);
+        }
+        .about-tab-btn.active {
+            background: linear-gradient(135deg, rgba(14, 165, 233, 0.2), rgba(59, 130, 246, 0.15));
+            color: #38bdf8;
+            border-color: rgba(56, 189, 248, 0.4);
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.25);
+            font-weight: 700;
+            transform: translateX(4px);
+        }
+
+        .about-tab-pane {
+            flex: 1;
+            overflow-y: auto;
+            padding: 4px 6px 4px 10px;
+            display: none;
+            animation: liquidFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .about-tab-pane.active {
+            display: block;
+        }
+
+        @keyframes liquidFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px) scale(0.99);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .brand-link-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #38bdf8;
+            text-decoration: none;
+            font-size: 12.5px;
+            font-weight: 600;
+            padding: 6px 12px;
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            border-radius: 8px;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .brand-link-btn:hover {
+            background: rgba(56, 189, 248, 0.2);
+            border-color: #38bdf8;
+            transform: translateY(-1px);
+        }
+
+        .modal-nav {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 8px;
+        }
+        .modal-tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 7px 14px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .modal-tab-btn:hover { color: #fff; background: rgba(255,255,255,0.04); }
+        .modal-tab-btn.active {
+            background: rgba(14, 165, 233, 0.18);
+            color: var(--accent);
+            box-shadow: 0 0 12px rgba(14, 165, 233, 0.25);
+        }
+
+        .tab-content-area {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .version-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 14px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            margin-bottom: 8px;
+        }
+        .version-row:hover { border-color: var(--glass-border-hover); }
+
+        .about-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 100px;
+            font-size: 11px;
+            font-weight: 600;
+            background: rgba(56, 189, 248, 0.15);
+            color: var(--accent);
+            margin-bottom: 8px;
+        }
+
+        .upi-qr-card {
+            background: #fff;
+            padding: 10px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 140px;
+            height: 140px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+        }
+        .upi-qr-card img { width: 100%; height: 100%; object-fit: contain; }
+    </style>
+</head>
+<body>
+    <div class="ambient-glow"></div>
+
+    <!-- ── Left Activity Rail ── -->
+    <div class="rail">
+        <div class="rail-brand" title="Dashboard Home" onclick="switchTab('dashboard')">⚡</div>
+        <button class="rail-btn active" id="btn-tab-dashboard" onclick="switchTab('dashboard')" title="Home Dashboard">🏠</button>
+        <button class="rail-btn" id="btn-tab-code" onclick="switchTab('code')" title="File Explorer & Editor">📁</button>
+        <button class="rail-btn" id="btn-tab-traffic" onclick="switchTab('traffic')" title="Live Traffic Inspector">📡</button>
+        <div class="rail-bottom" style="margin-top:auto;">
+            <button class="rail-btn" onclick="openAboutModal()" title="Ashapura Digitals & About" style="color:var(--accent);">👑</button>
+            <button class="rail-btn" onclick="openModal()" title="Engine Settings & Versions">⚙️</button>
+        </div>
+    </div>
+
+    <!-- ── Main Viewport ── -->
+    <div class="viewport">
+        <!-- Top Floating Control Bar -->
+        <div class="top-bar">
+            <button class="btn btn-primary" onclick="handleAddProject()">📂 Add Project</button>
+            <select class="select-glass" id="project-selector" onchange="onProjectSelect(this.value)">
+                <option value="">(No projects)</option>
+            </select>
+            <button class="btn btn-launch" id="btn-launch" onclick="launchServer()">▶ Launch</button>
+            <button class="btn btn-stop" id="btn-stop" onclick="stopServer()" style="display:none;">⏹ Stop</button>
+
+            <!-- Status Chip -->
+            <div class="status-pill" id="status-pill">
+                <span class="pulse-dot"></span>
+                <span id="status-text">Ready • Welcome to Toolbox</span>
+            </div>
+
+            <div style="margin-left: auto; display:flex; gap: 8px;">
+                <button class="btn btn-glass" onclick="openModal('versions')">🔄 PHP Versions</button>
+                <button class="btn btn-glass" onclick="openAdminer()">🗄 DB Inspector</button>
+                <button class="btn btn-glass" onclick="openAboutModal('support')">💖 Support</button>
+                <button class="btn btn-primary" id="btn-live-site" onclick="openLiveSite()" style="display:none;">🌐 Open Live</button>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="content">
+            <!-- ── VIEW 1: HOME DASHBOARD ── -->
+            <div class="view-pane active" id="view-dashboard">
+                <div class="dash-container">
+                    <!-- Hero Banner -->
+                    <div class="dash-hero">
+                        <div>
+                            <div class="hero-title">Universal PHP + SQL Workspace</div>
+                            <div class="hero-sub">Crafted by <b>Ashapura Digitals</b> • Zero-install portable execution for any web directory.</div>
+                        </div>
+                        <div style="display:flex; gap:10px;">
+                            <button class="btn btn-primary" onclick="handleAddProject()">+ Connect New Project</button>
+                            <button class="btn btn-glass" onclick="openAboutModal('about')">ℹ️ Developer & Vision</button>
+                        </div>
+                    </div>
+
+                    <!-- Live Metrics Cards -->
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-label">Connected Sites</div>
+                            <div class="stat-val" id="stat-total-sites">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Active Servers</div>
+                            <div class="stat-val" style="color:var(--green);" id="stat-active-servers">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Active PHP Engine</div>
+                            <div class="stat-val" style="color:var(--accent);" id="stat-php-ver">PHP 8.3 (Bundled)</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Database Engine</div>
+                            <div class="stat-val" style="color:#a78bfa;" id="stat-db-status">127.0.0.1</div>
+                        </div>
+                    </div>
+
+                    <div class="dash-section-title">
+                        <span>Connected Project Workspaces</span>
+                        <span style="font-size:12px; color:var(--text-dim);">Point to arbitrary directory • Isolated port allocation</span>
+                    </div>
+
+                    <div class="projects-grid" id="dashboard-projects-grid">
+                        <div class="add-card" onclick="handleAddProject()">
+                            <div class="add-card-icon">📂</div>
+                            <div style="font-weight:700; font-size:14px;">Connect Any Project Directory</div>
+                            <div style="font-size:11px; color:var(--text-dim); margin-top:4px;">(Supports Laravel, WordPress, Core PHP, APIs)</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── VIEW 2: FILE EXPLORER & CODE EDITOR ── -->
+            <div class="view-pane" id="view-code">
+                <div class="file-tree-card">
+                    <div class="card-header">
+                        <span class="card-title" id="tree-title">PROJECT EXPLORER</span>
+                        <div style="display:flex; gap:4px;">
+                            <button class="btn btn-glass" style="padding:4px 8px; font-size:11px;" onclick="createNewFile()">+ File</button>
+                            <button class="btn btn-glass" style="padding:4px 8px; font-size:11px;" onclick="refreshFiles()">↻</button>
+                        </div>
+                    </div>
+                    <div class="file-list" id="file-list">
+                        <div style="padding: 16px; color: var(--text-dim); font-size: 12px; text-align: center;">Open a project folder to browse files</div>
+                    </div>
+                </div>
+
+                <div class="editor-console-col">
+                    <div class="editor-card">
+                        <div class="card-header">
+                            <span style="font-family: Consolas; font-size: 12.5px; color: var(--accent);" id="editor-filename">No file open</span>
+                            <button class="btn btn-glass" style="padding:4px 12px; font-size:11.5px;" onclick="saveFile()">💾 Save (Ctrl+S)</button>
+                        </div>
+                        <textarea class="code-area" id="code-editor" placeholder="// Select any file to inspect or edit..." spellcheck="false"></textarea>
+                    </div>
+
+                    <div class="console-card">
+                        <div class="card-header">
+                            <span class="card-title">LIVE CONSOLE & STREAM</span>
+                            <button class="btn btn-glass" style="padding:2px 8px; font-size:10px;" onclick="clearLogs()">Clear</button>
+                        </div>
+                        <div class="console-logs" id="console-logs"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── VIEW 3: HTTP TRAFFIC INSPECTOR ── -->
+            <div class="view-pane" id="view-traffic" style="flex-direction: column;">
+                <div class="editor-card" style="flex:1;">
+                    <div class="card-header">
+                        <span class="card-title">REAL-TIME HTTP TRAFFIC STREAM</span>
+                        <button class="btn btn-glass" style="padding:4px 10px; font-size:11px;" onclick="clearTraffic()">Clear Traffic</button>
+                    </div>
+                    <div style="flex:1; overflow-y:auto;">
+                        <table class="table-glass">
+                            <thead>
+                                <tr>
+                                    <th>TIME</th>
+                                    <th>STATUS</th>
+                                    <th>METHOD</th>
+                                    <th>PROJECT</th>
+                                    <th>REQUEST PATH</th>
+                                </tr>
+                            </thead>
+                            <tbody id="traffic-body">
+                                <tr><td colspan="5" style="text-align:center; padding: 24px; color: var(--text-dim);">No requests logged yet. Browse your local site to capture live traffic.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Settings & Multi-PHP Version Modal ── -->
+    <div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px;">
+                <h3 style="font-size: 17px; font-weight:700;">⚙️ Engine Settings & Runtime Manager</h3>
+                <button class="btn btn-glass" style="padding: 4px 10px;" onclick="closeModal()">✕</button>
+            </div>
+
+            <div class="modal-nav">
+                <button class="modal-tab-btn active" id="mtab-versions" onclick="switchModalTab('versions')">🔄 PHP Versions & Scanner</button>
+                <button class="modal-tab-btn" id="mtab-extensions" onclick="switchModalTab('extensions')">🧩 PHP Extensions (php.ini)</button>
+            </div>
+
+            <div class="tab-content-area">
+                <!-- Subview 1: PHP Versions -->
+                <div id="mview-versions">
+                    <div style="margin-bottom: 12px; display:flex; justify-content:space-between; align-items:center;">
+                        <div style="font-size: 12px; color: var(--text-muted);">Detected PC Runtimes & Bundled Engines:</div>
+                        <button class="btn btn-glass" style="padding:4px 10px; font-size:11px;" onclick="loadPhpVersions(true)">↻ Rescan PC</button>
+                    </div>
+                    <div id="installed-phps-list" style="margin-bottom: 18px;"></div>
+
+                    <div style="font-size: 12px; font-weight:700; color:var(--accent); margin-bottom: 8px;">⬇️ 1-Click Official Download (Zero-Bloat On Demand):</div>
+                    <div id="download-phps-list"></div>
+                    <div id="download-progress-bar" style="display:none; margin-top:10px;">
+                        <div style="font-size: 11.5px; color:var(--accent);" id="download-status-lbl">Downloading from windows.php.net (0%)...</div>
+                        <div style="width:100%; height:6px; background:rgba(255,255,255,0.1); border-radius:10px; margin-top:6px; overflow:hidden;">
+                            <div id="download-fill" style="width:0%; height:100%; background:var(--accent); transition:width 0.2s;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Subview 2: Extensions -->
+                <div id="mview-extensions" style="display:none;">
+                    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;">
+                        Toggle bundled offline extensions in active <code>php.ini</code>:
+                    </p>
+                    <div style="max-height: 240px; overflow-y:auto; margin-bottom: 16px;" id="extensions-list"></div>
+                </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top: 16px; border-top: 1px solid var(--glass-border); padding-top: 14px;">
+                <button class="btn btn-glass" onclick="window.pywebview.api.open_runtime_dir()">📁 Open Runtime Folder</button>
+                <button class="btn btn-primary" onclick="closeModal()">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── ASHAPURA DIGITALS: VERTICAL GLASS TABBED ABOUT MODAL ── -->
+    <div class="modal-overlay" id="modal-about" onclick="closeAboutModal(event)">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px; border-bottom: 1px solid var(--glass-border); padding-bottom: 12px;">
+                <div style="display:flex; align-items:center; gap: 10px;">
+                    <span class="about-badge" style="margin-bottom:0;">⚡ v1.0 Live</span>
+                    <h2 style="font-size: 19px; font-weight:800; color:#fff;">Ashapura Digitals • Toolbox Suite</h2>
+                </div>
+                <button class="btn btn-glass" style="padding: 4px 10px;" onclick="closeAboutModal()">✕</button>
+            </div>
+
+            <!-- Two-Column Vertical Tab Interface (No Ugly Scrollbars!) -->
+            <div class="about-split-layout">
+                <!-- Left Vertical Rail Tabs -->
+                <div class="about-vertical-tabs">
+                    <button class="about-tab-btn active" id="atab-about" onclick="switchAboutTab('about')">ℹ️ About App</button>
+                    <button class="about-tab-btn" id="atab-features" onclick="switchAboutTab('features')">✨ Feature Suite</button>
+                    <button class="about-tab-btn" id="atab-developer" onclick="switchAboutTab('developer')">👑 Developer Profile</button>
+                    <button class="about-tab-btn" id="atab-mission" onclick="switchAboutTab('mission')">🎯 Vision & Mission</button>
+                    <button class="about-tab-btn" id="atab-support" onclick="switchAboutTab('support')">💖 Keep It Free</button>
+                </div>
+
+                <!-- Right Dynamic Tab Content with Liquid Animations -->
+                <div style="flex:1; overflow-y:auto; padding-right:4px;">
+                    <!-- TAB 1: About App -->
+                    <div class="about-tab-pane active" id="aview-about">
+                        <p style="font-size: 13px; color: var(--text-muted); line-height: 1.7;">
+                            <b>Portable PHP + SQL Live Toolbox</b> is an ultra-fast, zero-configuration local server designed to eliminate heavy stacks and port conflicts. It serves arbitrary web folders with isolated loopback ports and real-time telemetry.
+                        </p>
+                        <div style="margin-top: 14px; background: rgba(255,255,255,0.03); border-radius: 12px; padding: 14px; border: 1px solid var(--glass-border);">
+                            <div style="font-size: 12.5px; font-weight: 700; color: var(--accent); margin-bottom: 8px;">License & Usage Terms</div>
+                            <p style="font-size: 12px; color: #cbd5e1; line-height: 1.6;">
+                                • <b>Free for Commercial & Personal Work:</b> Free to use for developing and testing any website/project.<br>
+                                • <b>Strictly Not for Sale:</b> You may NOT resell, re-package for money, or sell modified versions of this tool.<br>
+                                • <b>Open Attribution:</b> Developed & Maintained by Ashapura Digitals.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: Feature Suite -->
+                    <div class="about-tab-pane" id="aview-features">
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                            <div style="background:rgba(255,255,255,0.03); border:1px solid var(--glass-border); border-radius:10px; padding:12px;">
+                                <div style="font-weight:700; font-size:12.5px; color:var(--accent);">⚡ Dynamic Port Engine</div>
+                                <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">Automatic loopback socket binding allows unlimited parallel sites.</div>
+                            </div>
+                            <div style="background:rgba(255,255,255,0.03); border:1px solid var(--glass-border); border-radius:10px; padding:12px;">
+                                <div style="font-weight:700; font-size:12.5px; color:var(--green);">🔄 Multi-Version PHP</div>
+                                <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">Auto-scans PC or downloads official PHP 7.4 through 8.4 on demand.</div>
+                            </div>
+                            <div style="background:rgba(255,255,255,0.03); border:1px solid var(--glass-border); border-radius:10px; padding:12px;">
+                                <div style="font-weight:700; font-size:12.5px; color:#a78bfa;">📡 Real-Time Telemetry</div>
+                                <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">Live HTTP request stream with status codes (200, 404, 500) and latency.</div>
+                            </div>
+                            <div style="background:rgba(255,255,255,0.03); border:1px solid var(--glass-border); border-radius:10px; padding:12px;">
+                                <div style="font-weight:700; font-size:12.5px; color:#fbbf24;">🛡️ Clean Teardown</div>
+                                <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">Guaranteed Windows process-tree termination prevents orphaned memory leaks.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 3: About Developer -->
+                    <div class="about-tab-pane" id="aview-developer">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                            <div style="display:flex; gap:12px; align-items:center;">
+                                <div style="width:46px; height:46px; border-radius:14px; background:var(--accent-gradient); display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:800; color:#fff; box-shadow:var(--accent-glow);">
+                                    AD
+                                </div>
+                                <div>
+                                    <div style="font-size:17px; font-weight:800; color:#fff;">Ashapura Digitals</div>
+                                    <div style="font-size:11.5px; color:var(--accent);">Engineering Innovation & Digital Excellence</div>
+                                </div>
+                            </div>
+                            <!-- Live Link to https://bhashya.in/ad -->
+                            <button class="brand-link-btn" onclick="window.pywebview.api.open_browser('https://bhashya.in/ad')">
+                                🔗 Visit Official Site ↗
+                            </button>
+                        </div>
+                        <p style="font-size:12.5px; color:var(--text-muted); line-height:1.7;">
+                            <b>Ashapura Digitals</b> specializes in building high-performance software utilities, phygital automation, and developer-first platforms. We believe in crafting clean, unbloated, and accessible tools that solve real-world technical bottlenecks for creators and engineers globally.
+                        </p>
+                        <div style="margin-top:10px; font-size:11.5px; color:#cbd5e1; background:rgba(255,255,255,0.02); padding:8px 12px; border-radius:8px;">
+                            🌐 Portfolio & Services: <a href="javascript:void(0)" onclick="window.pywebview.api.open_browser('https://bhashya.in/ad')" style="color:var(--accent); text-decoration:none;">https://bhashya.in/ad</a>
+                        </div>
+                    </div>
+
+                    <!-- TAB 4: Vision & Mission -->
+                    <div class="about-tab-pane" id="aview-mission">
+                        <div style="background: rgba(14, 165, 233, 0.08); border-left: 3px solid var(--accent); padding: 12px 14px; border-radius: 0 10px 10px 0; margin-bottom: 12px;">
+                            <div style="font-size: 13px; font-weight: 700; color: #fff;">Our Vision</div>
+                            <div style="font-size: 12px; color: #cbd5e1; margin-top: 4px; line-height: 1.6;">
+                                To democratize and streamline local web development so anyone, on any computer, can test, inspect, and run web backends within seconds without dependency lockouts or commercial barriers.
+                            </div>
+                        </div>
+                        <div style="background: rgba(16, 185, 129, 0.08); border-left: 3px solid var(--green); padding: 12px 14px; border-radius: 0 10px 10px 0;">
+                            <div style="font-size: 13px; font-weight: 700; color: #fff;">Our Mission</div>
+                            <div style="font-size: 12px; color: #cbd5e1; margin-top: 4px; line-height: 1.6;">
+                                Deliver high-velocity, portable, and zero-bloat developer tools that respect system resources and empower global tech talent.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 5: Support to Keep It Free -->
+                    <div class="about-tab-pane" id="aview-support">
+                        <div class="support-box" style="margin-top:0; display:flex; gap:16px; align-items:center; background:rgba(0,0,0,0.35); border:1px solid var(--glass-border); border-radius:14px; padding:16px;">
+                            <!-- Real UPI QR Code -->
+                            <div class="upi-qr-card">
+                                <img src="upi_qr.png" alt="UPI QR Code - Ashapura Digitals">
+                            </div>
+                            <div style="flex:1;">
+                                <div style="font-weight:800; font-size:14px; color:#fff;">💖 Help Us Keep It 100% Free</div>
+                                <p style="font-size:11.5px; color:var(--text-muted); margin-top:4px; line-height:1.6;">
+                                    This tool is built with passion and completely free of paywalls. If this tool saves your billable hours, consider contributing to support server costs, continuous updates, and future release features.
+                                </p>
+                                <div style="margin-top:10px; display:inline-block; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); padding:5px 10px; border-radius:8px;">
+                                    <span style="font-size:11px; color:var(--text-dim);">Direct UPI ID:</span>
+                                    <span style="font-size:12px; font-family:Consolas; font-weight:700; color:var(--accent); margin-left:4px;">sb8045@kotak</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top: 14px; border-top: 1px solid var(--glass-border); padding-top: 12px;">
+                <div style="font-size: 11px; color: var(--text-dim);">
+                    Developed by <a href="javascript:void(0)" onclick="window.pywebview.api.open_browser('https://bhashya.in/ad')" style="color:var(--accent); text-decoration:none;">Ashapura Digitals</a>
+                </div>
+                <button class="btn btn-primary" style="padding:6px 14px;" onclick="closeAboutModal()">Awesome, Got it!</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── MODIFY / EDIT PROJECT MODAL ── -->
+    <div class="modal-overlay" id="modal-edit-project" onclick="closeEditProjectModal(event)">
+        <div class="modal-card" style="width:480px;" onclick="event.stopPropagation()">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px; border-bottom: 1px solid var(--glass-border); padding-bottom: 10px;">
+                <h3 style="font-size: 16px; font-weight:700;">✏️ Modify Project</h3>
+                <button class="btn btn-glass" style="padding: 4px 10px;" onclick="closeEditProjectModal()">✕</button>
+            </div>
+
+            <div style="margin-bottom: 14px;">
+                <label style="display:block; font-size:11.5px; color:var(--text-muted); margin-bottom:6px; font-weight:600;">Project Display Name</label>
+                <input type="text" id="edit-proj-name" class="input-glass" placeholder="Enter project name...">
+            </div>
+
+            <div style="margin-bottom: 18px;">
+                <label style="display:block; font-size:11.5px; color:var(--text-muted); margin-bottom:6px; font-weight:600;">Project Folder Path</label>
+                <div style="display:flex; gap:8px;">
+                    <input type="text" id="edit-proj-path" class="input-glass" style="font-family:Consolas; font-size:12px;" readonly>
+                    <button class="btn btn-glass" style="white-space:nowrap;" onclick="browseEditProjectPath()">📂 Change</button>
+                </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--glass-border); padding-top:14px;">
+                <button class="btn btn-stop" onclick="deleteFromEditModal()">🗑️ Remove Project</button>
+                <div style="display:flex; gap:8px;">
+                    <button class="btn btn-glass" onclick="closeEditProjectModal()">Cancel</button>
+                    <button class="btn btn-primary" onclick="saveEditProject()">💾 Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentFile = null;
+        let activeTab = 'dashboard';
+        let allProjects = [];
+
+        function switchTab(tab) {
+            activeTab = tab;
+            document.querySelectorAll('.rail-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.view-pane').forEach(p => p.classList.remove('active'));
+
+            document.getElementById(`btn-tab-${tab}`).classList.add('active');
+            document.getElementById(`view-${tab}`).classList.add('active');
+
+            if (tab === 'dashboard') refreshDashboard();
+            if (tab === 'code') refreshFiles();
+        }
+
+        // ── Pull-based Async Bridge (Zero UI Freezes) ──
+        function initApp() {
+            if (!window.pywebview || !window.pywebview.api) {
+                setTimeout(initApp, 100);
+                return;
+            }
+            window.pywebview.api.get_initial_state().then(state => {
+                if (state.projects) {
+                    onProjectsUpdated(state.projects, state.current_project);
+                }
+                if (state.active_php) {
+                    document.getElementById('stat-php-ver').textContent = 'PHP 8.3 (Bundled)';
+                }
+            }).catch(e => console.error(e));
+        }
+
+        window.addEventListener('pywebviewready', initApp);
+        document.addEventListener('DOMContentLoaded', initApp);
+
+        function handleAddProject() {
+            window.pywebview.api.select_folder().then(res => {
+                if (res && res.success) {
+                    onProjectsUpdated(res.projects, res.path);
+                    launchServer();
+                }
+            });
+        }
+
+        function onProjectsUpdated(projects, current) {
+            allProjects = projects;
+            const sel = document.getElementById('project-selector');
+            sel.innerHTML = '';
+            if (!projects.length) {
+                sel.innerHTML = '<option value="">(No projects)</option>';
+            } else {
+                projects.forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value = p.path;
+                    opt.textContent = p.name;
+                    if (current && p.path === current) opt.selected = true;
+                    sel.appendChild(opt);
+                });
+            }
+            refreshDashboard();
+        }
+
+        function refreshDashboard() {
+            document.getElementById('stat-total-sites').textContent = allProjects.length;
+
+            window.pywebview.api.get_php_versions_info().then(info => {
+                if (info.current_active) {
+                    const parts = info.current_active.replace(/\\/g, '/').split('/');
+                    document.getElementById('stat-php-ver').textContent = parts[parts.length - 2] || 'Active';
+                }
+            });
+
+            window.pywebview.api.get_active_projects().then(runningList => {
+                document.getElementById('stat-active-servers').textContent = runningList.length;
+
+                const grid = document.getElementById('dashboard-projects-grid');
+                grid.innerHTML = '';
+
+                // Add Card First
+                const addCard = document.createElement('div');
+                addCard.className = 'add-card';
+                addCard.onclick = handleAddProject;
+                addCard.innerHTML = `
+                    <div class="add-card-icon">📂</div>
+                    <div style="font-weight:700; font-size:14px;">Connect New Project Folder</div>
+                    <div style="font-size:11px; color:var(--text-dim); margin-top:4px;">(Point to any PHP/SQL backend)</div>
+                `;
+                grid.appendChild(addCard);
+
+                // Render Project Cards
+                allProjects.forEach((p, idx) => {
+                    const running = runningList.find(r => r.path === p.path);
+                    const card = document.createElement('div');
+                    card.className = 'project-glass-card';
+
+                    const statusPill = running
+                        ? `<span style="font-size:11px; background:rgba(16,185,129,0.15); color:var(--green); padding:3px 8px; border-radius:100px; font-weight:700;">🟢 Port ${running.port}</span>`
+                        : `<span style="font-size:11px; background:rgba(255,255,255,0.05); color:var(--text-dim); padding:3px 8px; border-radius:100px;">Idle</span>`;
+
+                    const launchBtn = running
+                        ? `<button class="btn btn-primary btn-view-site" style="padding:6px 12px; font-size:11px;">🌐 View Site</button>
+                           <button class="btn btn-stop btn-stop-site" style="padding:6px 10px; font-size:11px;">Stop</button>`
+                        : `<button class="btn btn-launch btn-launch-site" style="padding:6px 12px; font-size:11px;">▶ Launch</button>`;
+
+                    card.innerHTML = `
+                        <div>
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                                <div class="proj-name" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📁 ${escapeHtml(p.name)}</div>
+                                <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                                    ${statusPill}
+                                    <div class="card-menu-wrap">
+                                        <button class="card-dots-btn" title="Project Options">⋮</button>
+                                        <div class="card-dropdown">
+                                            <button class="card-drop-item act-modify">✏️ Modify / Rename</button>
+                                            <button class="card-drop-item act-repath">📂 Change Folder Path</button>
+                                            <button class="card-drop-item act-explorer">📁 Open in Explorer</button>
+                                            <button class="card-drop-item act-editor">📝 Open in Editor</button>
+                                            <button class="card-drop-item danger act-remove">🗑️ Remove Project</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="proj-path" title="${escapeHtml(p.path)}">${escapeHtml(p.path)}</div>
+                            <div class="proj-meta">
+                                <span style="color:var(--text-dim);">Live Mode:</span>
+                                <span style="color:${running ? '#4ade80' : 'var(--text-muted)'}; font-family:Consolas;">${running ? running.url : 'Not running'}</span>
+                            </div>
+                        </div>
+                        <div class="proj-actions">
+                            <button class="btn btn-glass btn-edit-code" style="padding:6px 12px; font-size:11px;">📝 Edit Code</button>
+                            ${launchBtn}
+                        </div>
+                    `;
+
+                    // Safe event bindings (handles backslashes/quotes in Windows paths cleanly)
+                    const dotsBtn = card.querySelector('.card-dots-btn');
+                    const dropdown = card.querySelector('.card-dropdown');
+                    dotsBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        const wasOpen = dropdown.classList.contains('open');
+                        closeAllCardMenus();
+                        if (!wasOpen) {
+                            dropdown.classList.add('open');
+                            card.classList.add('menu-open');
+                        }
+                    };
+
+                    card.querySelector('.act-modify').onclick = (e) => { e.stopPropagation(); closeAllCardMenus(); openEditProjectModal(p); };
+                    card.querySelector('.act-repath').onclick = (e) => { e.stopPropagation(); closeAllCardMenus(); changeProjectPathDirect(p.path); };
+                    card.querySelector('.act-explorer').onclick = (e) => { e.stopPropagation(); closeAllCardMenus(); window.pywebview.api.open_project_folder(p.path); };
+                    card.querySelector('.act-editor').onclick = (e) => { e.stopPropagation(); closeAllCardMenus(); goToEditor(p.path); };
+                    card.querySelector('.act-remove').onclick = (e) => { e.stopPropagation(); closeAllCardMenus(); removeProjectDirect(p.path, p.name); };
+
+                    card.querySelector('.btn-edit-code').onclick = () => goToEditor(p.path);
+                    if (running) {
+                        card.querySelector('.btn-view-site').onclick = () => window.pywebview.api.open_browser(running.url);
+                        card.querySelector('.btn-stop-site').onclick = () => stopSpecificProject(p.path);
+                    } else {
+                        card.querySelector('.btn-launch-site').onclick = () => quickLaunch(p.path);
+                    }
+
+                    grid.appendChild(card);
+                });
+            });
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function closeAllCardMenus() {
+            document.querySelectorAll('.card-dropdown.open').forEach(d => d.classList.remove('open'));
+            document.querySelectorAll('.project-glass-card.menu-open').forEach(c => c.classList.remove('menu-open'));
+        }
+        document.addEventListener('click', closeAllCardMenus);
+
+        let editingOrigPath = null;
+        let editingNewPath = null;
+
+        function openEditProjectModal(proj) {
+            editingOrigPath = proj.path;
+            editingNewPath = proj.path;
+            document.getElementById('edit-proj-name').value = proj.name;
+            document.getElementById('edit-proj-path').value = proj.path;
+            document.getElementById('modal-edit-project').classList.add('active');
+        }
+
+        function closeEditProjectModal() {
+            document.getElementById('modal-edit-project').classList.remove('active');
+            editingOrigPath = null;
+            editingNewPath = null;
+        }
+
+        function browseEditProjectPath() {
+            window.pywebview.api.pick_folder_only().then(newPath => {
+                if (newPath) {
+                    editingNewPath = newPath;
+                    document.getElementById('edit-proj-path').value = newPath;
+                }
+            });
+        }
+
+        function saveEditProject() {
+            if (!editingOrigPath) return;
+            const newName = document.getElementById('edit-proj-name').value.trim();
+            const origPath = editingOrigPath;
+            const targetPath = editingNewPath || origPath;
+
+            const finalizeRename = (finalPath, latestState) => {
+                if (newName) {
+                    window.pywebview.api.rename_project(finalPath, newName).then(res => {
+                        closeEditProjectModal();
+                        if (res && res.projects) onProjectsUpdated(res.projects, res.current_project);
+                    });
+                } else {
+                    closeEditProjectModal();
+                    if (latestState && latestState.projects) onProjectsUpdated(latestState.projects, latestState.current_project);
+                }
+            };
+
+            if (targetPath !== origPath) {
+                window.pywebview.api.change_project_path(origPath, targetPath).then(res => {
+                    if (res && res.success) {
+                        finalizeRename(res.path, res);
+                    } else if (res && res.error) {
+                        alert(res.error);
+                    }
+                });
+            } else {
+                finalizeRename(origPath, null);
+            }
+        }
+
+        function deleteFromEditModal() {
+            if (!editingOrigPath) return;
+            const path = editingOrigPath;
+            const name = document.getElementById('edit-proj-name').value || path;
+            closeEditProjectModal();
+            removeProjectDirect(path, name);
+        }
+
+        function changeProjectPathDirect(oldPath) {
+            window.pywebview.api.change_project_path(oldPath, '').then(res => {
+                if (res && res.success) {
+                    onProjectsUpdated(res.projects, res.current_project);
+                } else if (res && res.error) {
+                    alert(res.error);
+                }
+            });
+        }
+
+        function removeProjectDirect(path, name) {
+            if (!confirm(`Remove "${name}" from dashboard?\n(Your actual folder on disk will NOT be deleted.)`)) {
+                return;
+            }
+            window.pywebview.api.remove_project(path).then(res => {
+                if (res && res.success) {
+                    onProjectsUpdated(res.projects, res.current_project);
+                }
+            });
+        }
+
+        function quickLaunch(path) {
+            window.pywebview.api.switch_project(path);
+            window.pywebview.api.launch_server();
+            setTimeout(refreshDashboard, 800);
+        }
+
+        function stopSpecificProject(path) {
+            window.pywebview.api.stop_specific_project(path);
+            setTimeout(refreshDashboard, 400);
+        }
+
+        function goToEditor(path) {
+            window.pywebview.api.switch_project(path);
+            switchTab('code');
+        }
+
+        function onProjectSelect(path) {
+            if (path) window.pywebview.api.switch_project(path);
+        }
+
+        function onStatusChanged(status) {
+            const pill = document.getElementById('status-pill');
+            const text = document.getElementById('status-text');
+            const btnLive = document.getElementById('btn-live-site');
+            const btnStop = document.getElementById('btn-stop');
+            const btnLaunch = document.getElementById('btn-launch');
+
+            if (status.active) {
+                pill.classList.add('active');
+                text.textContent = `Live: ${status.url}`;
+                btnLive.style.display = 'flex';
+                btnStop.style.display = 'flex';
+                btnLaunch.textContent = '↻ Restart';
+            } else {
+                pill.classList.remove('active');
+                text.textContent = status.message || 'Ready • Welcome to Toolbox';
+                btnLive.style.display = 'none';
+                btnStop.style.display = 'none';
+                btnLaunch.textContent = '▶ Launch';
+            }
+            refreshDashboard();
+        }
+
+        function onFileListLoaded(tree) {
+            document.getElementById('tree-title').textContent = tree.name.toUpperCase();
+            const list = document.getElementById('file-list');
+            list.innerHTML = '';
+
+            if (tree.doc_root_rel) {
+                const tag = document.createElement('div');
+                tag.style.cssText = 'padding:4px 8px; font-size:10px; color:#38bdf8; font-style:italic;';
+                tag.textContent = `Serving: /${tree.doc_root_rel}`;
+                list.appendChild(tag);
+            }
+
+            tree.files.forEach(f => {
+                const item = document.createElement('div');
+                item.className = 'file-item';
+                item.textContent = `${f.is_dir ? '📁' : '📄'} ${f.rel_path}`;
+                if (!f.is_dir) {
+                    item.onclick = () => openFile(f.full_path, f.rel_path);
+                }
+                list.appendChild(item);
+            });
+        }
+
+        function openFile(fullPath, relPath) {
+            currentFile = fullPath;
+            document.getElementById('editor-filename').textContent = relPath;
+            window.pywebview.api.read_file(fullPath).then(content => {
+                document.getElementById('code-editor').value = content;
+            });
+        }
+
+        function saveFile() {
+            if (!currentFile) return;
+            const content = document.getElementById('code-editor').value;
+            window.pywebview.api.save_file(currentFile, content).then(() => {
+                appendLog(`[SAVE] Updated ${document.getElementById('editor-filename').textContent}`, 'log-success');
+            });
+        }
+
+        function appendLog(line, typeClass = '') {
+            const logs = document.getElementById('console-logs');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${typeClass}`;
+            entry.textContent = line;
+            logs.appendChild(entry);
+            logs.scrollTop = logs.scrollHeight;
+        }
+
+        function onTrafficReceived(req) {
+            const tbody = document.getElementById('traffic-body');
+            const row = document.createElement('tr');
+            const badgeClass = req.code < 300 ? 'badge-200' : (req.code < 400 ? 'badge-404' : 'badge-500');
+
+            row.innerHTML = `
+                <td style="color:var(--text-dim); font-family:Consolas;">${req.time}</td>
+                <td><span class="badge-status ${badgeClass}">${req.code}</span></td>
+                <td style="font-family:Consolas; color:var(--accent);">${req.method}</td>
+                <td>${req.project}</td>
+                <td style="font-family:Consolas; color:var(--text-main);">${req.path}</td>
+            `;
+            tbody.insertBefore(row, tbody.firstChild);
+        }
+
+        function clearTraffic() { document.getElementById('traffic-body').innerHTML = ''; }
+        function clearLogs() { document.getElementById('console-logs').innerHTML = ''; }
+        function launchServer() {
+            window.pywebview.api.launch_server().then(res => {
+                if (res && res.success) {
+                    onStatusChanged({ active: true, url: res.url });
+                } else if (res && res.error) {
+                    alert('Error: ' + res.error);
+                }
+            });
+        }
+
+        function stopServer() {
+            window.pywebview.api.stop_server().then(() => {
+                onStatusChanged({ active: false, message: 'Server Stopped' });
+            });
+        }
+
+        function refreshFiles() {
+            window.pywebview.api.get_file_tree().then(tree => {
+                if (tree) onFileListLoaded(tree);
+            });
+        }
+
+        // ── Modal Tabs & Version Switcher ──
+        function switchModalTab(tab) {
+            document.getElementById('mtab-versions').classList.toggle('active', tab === 'versions');
+            document.getElementById('mtab-extensions').classList.toggle('active', tab === 'extensions');
+            document.getElementById('mview-versions').style.display = tab === 'versions' ? 'block' : 'none';
+            document.getElementById('mview-extensions').style.display = tab === 'extensions' ? 'block' : 'none';
+        }
+
+        function openModal(defaultTab = 'versions') {
+            switchModalTab(defaultTab);
+            loadPhpVersions(false);
+            loadExtensions();
+            document.getElementById('modal-overlay').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('modal-overlay').classList.remove('active');
+            refreshDashboard();
+        }
+
+        function loadPhpVersions(force = false) {
+            window.pywebview.api.get_php_versions_info(force).then(info => {
+                const installedDiv = document.getElementById('installed-phps-list');
+                installedDiv.innerHTML = '';
+
+                if (!info.installed.length) {
+                    installedDiv.innerHTML = '<div style="font-size:12px; color:var(--text-dim);">No PHP engines found on PC. Please download one below.</div>';
+                } else {
+                    info.installed.forEach(inst => {
+                        const isCur = info.current_active && inst.path.toLowerCase() === info.current_active.toLowerCase();
+                        const row = document.createElement('div');
+                        row.className = 'version-row';
+                        row.innerHTML = `
+                            <div>
+                                <div style="font-size:13px; font-weight:700; color:#fff;">${inst.name}</div>
+                                <div style="font-size:10px; color:var(--text-dim); font-family:monospace;">${inst.path}</div>
+                            </div>
+                            <div>
+                                ${isCur ? '<span style="font-size:11px; color:var(--green); font-weight:700;">✓ Active</span>'
+                                       : `<button class="btn btn-glass" style="padding:4px 10px; font-size:11px;" onclick="setActivePhp('${inst.path.replace(/\\/g, '\\\\')}')">Switch</button>`}
+                            </div>
+                        `;
+                        installedDiv.appendChild(row);
+                    });
+                }
+
+                const downloadDiv = document.getElementById('download-phps-list');
+                downloadDiv.innerHTML = '';
+                info.downloadable.forEach(label => {
+                    const row = document.createElement('div');
+                    row.className = 'version-row';
+                    row.innerHTML = `
+                        <div style="font-size:12.5px; color:#e2e8f0;">${label}</div>
+                        <button class="btn btn-primary" style="padding:4px 10px; font-size:11px;" onclick="startDownload('${label}')">⬇️ Get</button>
+                    `;
+                    downloadDiv.appendChild(row);
+                });
+            });
+        }
+
+        function setActivePhp(path) {
+            window.pywebview.api.set_active_php(path);
+            setTimeout(() => loadPhpVersions(false), 300);
+        }
+
+        function startDownload(label) {
+            document.getElementById('download-progress-bar').style.display = 'block';
+            document.getElementById('download-fill').style.width = '0%';
+            document.getElementById('download-status-lbl').textContent = `Downloading ${label}...`;
+            window.pywebview.api.download_php_version(label);
+        }
+
+        function onPhpDownloadProgress(pct) {
+            document.getElementById('download-fill').style.width = pct + '%';
+            document.getElementById('download-status-lbl').textContent = `Downloading (${pct}%)...`;
+        }
+
+        function onPhpDownloadFinished(success, err = '') {
+            if (success) {
+                document.getElementById('download-status-lbl').textContent = '✅ Extraction Complete! Switched to new PHP.';
+                setTimeout(() => {
+                    document.getElementById('download-progress-bar').style.display = 'none';
+                    loadPhpVersions(true);
+                }, 1200);
+            } else {
+                alert('Download Error: ' + err);
+                document.getElementById('download-progress-bar').style.display = 'none';
+            }
+        }
+
+        function loadExtensions() {
+            window.pywebview.api.get_extensions().then(exts => {
+                const list = document.getElementById('extensions-list');
+                list.innerHTML = '';
+                Object.keys(exts).forEach(ext => {
+                    const isChecked = exts[ext];
+                    const row = document.createElement('div');
+                    row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:rgba(255,255,255,0.03); border-radius:8px; margin-bottom:6px;';
+                    row.innerHTML = `
+                        <span style="font-family:Consolas; font-size:13px; color:#e2e8f0;">${ext}</span>
+                        <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="window.pywebview.api.toggle_ext('${ext}', this.checked)" style="cursor:pointer; width:16px; height:16px; accent-color:#0284c7;">
+                    `;
+                    list.appendChild(row);
+                });
+            });
+        }
+
+        // ── Ashapura Digitals Modal Tabs ──
+        function switchAboutTab(tab) {
+            const tabs = ['about', 'features', 'developer', 'mission', 'support'];
+            tabs.forEach(t => {
+                document.getElementById(`atab-${t}`).classList.toggle('active', t === tab);
+                document.getElementById(`aview-${t}`).style.display = t === tab ? 'block' : 'none';
+            });
+        }
+
+        function openAboutModal(targetTab = 'about') {
+            switchAboutTab(targetTab);
+            document.getElementById('modal-about').classList.add('active');
+        }
+
+        function closeAboutModal() {
+            document.getElementById('modal-about').classList.remove('active');
+        }
+
+        function createNewFile() {
+            const filename = prompt('Enter relative filename (e.g. index.php or api/status.php):');
+            if (filename) window.pywebview.api.create_file(filename);
+        }
+
+        function refreshFiles() { window.pywebview.api.refresh_files(); }
+
+        document.addEventListener('keydown', e => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+                e.preventDefault();
+                saveFile();
+            }
+        });
+    </script>
+</body>
+</html>
