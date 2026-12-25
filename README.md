@@ -76,11 +76,13 @@ The project server is local to your computer. A separate database server is not 
         └── adminer/
 ```
 
-## Support and feedback
+## 💖 Support the Developer & Keep It Free
 
-If this project is useful to you, you can [buy me a Chai](https://sultansingh.in/support/) to support its development.
+If this toolbox saved your time and improved your workflow, consider supporting development and future maintenance.
 
-Found a bug or have an idea? [Report it or suggest an improvement](https://sultansingh.in/report/).
+* **Developer:** Ashapura Digitals ([https://bhashya.in/ad](https://bhashya.in/ad))
+* **Support the project:** [Buy me a Chai](https://sultansingh.in/support/)
+* **Bug reports and ideas:** [Report a bug or suggest an improvement](https://sultansingh.in/report/)
 
 ## License
 
